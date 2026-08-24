@@ -2,7 +2,6 @@ import { Link, useParams } from "react-router-dom";
 import { useData } from "../context/DataContext";
 import JerseyGallery from "../components/JerseyGallery";
 import ContactCTA from "../components/ContactCTA";
-import { IMAGE_TYPE_ORDER } from "../types";
 
 export default function JerseyDetails() {
   const { slug } = useParams();
@@ -21,9 +20,11 @@ export default function JerseyDetails() {
   }
 
   const category = categories.find((c) => c.id === jersey.categoryId);
-  const sortedImages = [...jersey.images].sort(
-    (a, b) => IMAGE_TYPE_ORDER.indexOf(a.type) - IMAGE_TYPE_ORDER.indexOf(b.type) || a.order - b.order
-  );
+  const sortedImages = [...jersey.images].sort((a, b) => {
+    if (a.id === jersey.defaultImageId) return -1;
+    if (b.id === jersey.defaultImageId) return 1;
+    return a.order - b.order;
+  });
 
   return (
     <div>
