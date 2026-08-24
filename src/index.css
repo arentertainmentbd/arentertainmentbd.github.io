@@ -39,10 +39,19 @@ select {
 }
 
 .admin-panel,
+.admin-panel h1,
+.admin-panel h2,
+.admin-panel h3,
+.admin-panel h4,
+.admin-panel p,
+.admin-panel a,
+.admin-panel button,
+.admin-panel label,
 .admin-panel input,
 .admin-panel textarea,
-.admin-panel select {
-  font-family: "Inter", sans-serif;
+.admin-panel select,
+.admin-panel [role="button"] {
+  font-family: "Roboto", sans-serif;
 }
 
 /* Requested typography refinements */
