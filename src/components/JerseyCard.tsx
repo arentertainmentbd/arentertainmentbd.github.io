@@ -23,7 +23,7 @@ export default function JerseyCard({ jersey }: { jersey: Jersey }) {
         <div className="absolute inset-0 opacity-0 transition group-hover:opacity-100 bg-black/10" />
       </div>
       <div className="flex items-center justify-between gap-2 p-4">
-        <h3 className="text-base font-bold text-neutral-900">{jersey.name}</h3>
+        <h3 className="jersey-card-title min-w-0 flex-1 truncate text-xl font-normal uppercase tracking-wide text-neutral-900 sm:text-2xl">{jersey.name}</h3>
         <span className="shrink-0 rounded-full border border-blue-800 px-3 py-1 text-xs font-bold uppercase tracking-wide text-blue-800 transition group-hover:bg-blue-800 group-hover:text-white">
           View
         </span>

@@ -30,7 +30,7 @@ export default function Header() {
             alt={`${siteConfig.brandName} logo`}
             className="h-10 w-12 object-contain"
           />
-          <span className="text-base font-extrabold tracking-tight text-neutral-900 sm:text-lg">
+          <span className="brand-name text-xl tracking-tight text-neutral-900 sm:text-2xl">
             {siteConfig.brandName}
           </span>
         </Link>
@@ -42,7 +42,7 @@ export default function Header() {
               to={link.to}
               end={link.to === "/"}
               className={({ isActive }) =>
-                `text-sm font-semibold uppercase tracking-wide transition hover:text-red-600 ${
+                `primary-nav-link text-sm uppercase tracking-wide transition hover:text-red-600 ${
                   isActive ? "text-red-600" : "text-neutral-700"
                 }`
               }
@@ -109,7 +109,7 @@ export default function Header() {
                 end={link.to === "/"}
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2.5 text-sm font-semibold uppercase tracking-wide ${
+                  `mobile-nav-link rounded-lg px-3 py-2.5 text-sm uppercase tracking-wide ${
                     isActive ? "bg-red-50 text-red-600" : "text-neutral-700"
                   }`
                 }
