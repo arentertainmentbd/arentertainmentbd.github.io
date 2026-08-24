@@ -12,7 +12,7 @@ export default function AdminLayout() {
   const { logout } = useAuth();
 
   return (
-    <div className="min-h-[80vh] bg-neutral-50">
+    <div className="admin-panel min-h-[80vh] bg-neutral-50">
       <div className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <div>

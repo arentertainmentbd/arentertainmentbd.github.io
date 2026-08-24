@@ -27,7 +27,15 @@ export default function AdminJerseyForm() {
       setName(existing.name);
       setCategoryId(existing.categoryId);
       setDescription(existing.description);
-      setImages(existing.images);
+      const thumbnailId = existing.thumbnailImageId ?? existing.images.find((image) => image.type === "front")?.id ?? existing.images[0]?.id;
+      const defaultId = existing.defaultImageId ?? existing.images[0]?.id;
+      setImages(
+        existing.images.map((image) => ({
+          ...image,
+          isThumbnail: image.id === thumbnailId,
+          isDefault: image.id === defaultId,
+        }))
+      );
     } else if (categories[0]) {
       setCategoryId(categories[0].id);
     }
@@ -36,7 +44,15 @@ export default function AdminJerseyForm() {
   function addImageSlot() {
     setImages((prev) => [
       ...prev,
-      { id: uid("img"), url: "", type: "other", alt: name || "Jersey image", order: prev.length },
+      {
+        id: uid("img"),
+        url: "",
+        type: "other",
+        alt: name || "Jersey image",
+        order: prev.length,
+        isThumbnail: prev.length === 0,
+        isDefault: prev.length === 0,
+      },
     ]);
   }
 
@@ -44,8 +60,22 @@ export default function AdminJerseyForm() {
     setImages((prev) => prev.map((img) => (img.id === imgId ? { ...img, ...patch } : img)));
   }
 
+  function chooseImage(imgId: string, field: "isThumbnail" | "isDefault") {
+    setImages((prev) => prev.map((img) => ({ ...img, [field]: img.id === imgId })));
+  }
+
   function removeImage(imgId: string) {
-    setImages((prev) => prev.filter((img) => img.id !== imgId).map((img, i) => ({ ...img, order: i })));
+    setImages((prev) => {
+      const remaining = prev.filter((img) => img.id !== imgId);
+      const hasThumbnail = remaining.some((img) => img.isThumbnail);
+      const hasDefault = remaining.some((img) => img.isDefault);
+      return remaining.map((img, i) => ({
+        ...img,
+        order: i,
+        isThumbnail: hasThumbnail ? img.isThumbnail : i === 0,
+        isDefault: hasDefault ? img.isDefault : i === 0,
+      }));
+    });
   }
 
   function moveImage(imgId: string, direction: -1 | 1) {
@@ -79,12 +109,20 @@ export default function AdminJerseyForm() {
     if (!categoryId) return setError("Please select a category.");
     const validImages = images.filter((img) => img.url);
     if (validImages.length === 0) return setError("Add at least one image.");
+    const thumbnailId = validImages.find((image) => image.isThumbnail)?.id ?? validImages[0].id;
+    const defaultId = validImages.find((image) => image.isDefault)?.id ?? validImages[0].id;
+    const normalizedImages = validImages.map((image, index) => ({
+      ...image,
+      order: index,
+      isThumbnail: image.id === thumbnailId,
+      isDefault: image.id === defaultId,
+    }));
     setSaving(true);
     try {
       if (isEdit && existing) {
-        await updateJersey(existing.id, { name, categoryId, description, images: validImages });
+        await updateJersey(existing.id, { name, categoryId, description, images: normalizedImages });
       } else {
-        await addJersey({ name, categoryId, description, images: validImages });
+        await addJersey({ name, categoryId, description, images: normalizedImages });
       }
       navigate("/admin/jerseys");
     } catch (saveError) {
@@ -157,7 +195,10 @@ export default function AdminJerseyForm() {
         <div>
           <div className="flex items-center justify-between">
             <label className="block text-xs font-bold uppercase tracking-wide text-neutral-500">
-              Design Images (Front, Back, Collar, Sleeve, Swing Quality...)
+              Design Images (Front, Back, Front & Back, Collar, Sleeve, Swing Quality...)
+              <span className="mt-1 block normal-case tracking-normal text-neutral-400">
+                Choose one thumbnail for the listing and one image to show first on the details page.
+              </span>
             </label>
             <button
               type="button"
@@ -193,6 +234,26 @@ export default function AdminJerseyForm() {
                         </option>
                       ))}
                     </select>
+                    <button
+                      type="button"
+                      onClick={() => chooseImage(img.id, "isThumbnail")}
+                      aria-pressed={img.isThumbnail === true}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                        img.isThumbnail ? "bg-red-600 text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                      }`}
+                    >
+                      {img.isThumbnail ? "Thumbnail Selected" : "Use as Thumbnail"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => chooseImage(img.id, "isDefault")}
+                      aria-pressed={img.isDefault === true}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                        img.isDefault ? "bg-blue-800 text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                      }`}
+                    >
+                      {img.isDefault ? "First View Selected" : "Show First"}
+                    </button>
                     <input
                       type="file"
                       accept="image/*"

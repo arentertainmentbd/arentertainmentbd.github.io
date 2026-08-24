@@ -27,12 +27,14 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center bg-neutral-50 px-4 py-16">
+    <div className="admin-panel flex min-h-[80vh] items-center justify-center bg-neutral-50 px-4 py-16">
       <div className="w-full max-w-sm rounded-3xl bg-white p-8 shadow-xl ring-1 ring-neutral-100">
         <div className="text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-red-600 via-blue-800 to-blue-900 text-lg font-black text-white">
-            AR
-          </span>
+          <img
+            src={`${import.meta.env.BASE_URL}images/brand/ar-logo.png`}
+            alt={`${siteConfig.brandName} logo`}
+            className="mx-auto h-16 w-20 object-contain"
+          />
           <h1 className="mt-4 text-xl font-extrabold text-neutral-900">Admin Login</h1>
           <p className="mt-1 text-sm text-neutral-500">{siteConfig.brandName} Dashboard</p>
         </div>

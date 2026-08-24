@@ -13,7 +13,7 @@ interface FormState {
 const emptyForm: FormState = { name: "", description: "", image: "" };
 
 export default function AdminCategories() {
-  const { categories, addCategory, updateCategory, deleteCategory } = useData();
+  const { categories, addCategory, updateCategory, deleteCategory, reorderCategories } = useData();
   const [form, setForm] = useState<FormState>(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
@@ -21,6 +21,7 @@ export default function AdminCategories() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function openNew() {
@@ -50,6 +51,22 @@ export default function AdminCategories() {
       setError(uploadError instanceof Error ? uploadError.message : "Image upload failed.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleMoveCategory(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= categories.length || reordering) return;
+    const ordered = [...categories];
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    setError("");
+    setReordering(true);
+    try {
+      await reorderCategories(ordered.map((category) => category.id));
+    } catch (reorderError) {
+      setError(reorderError instanceof Error ? reorderError.message : "Could not reorder categories.");
+    } finally {
+      setReordering(false);
     }
   }
 
@@ -83,7 +100,10 @@ export default function AdminCategories() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-xl font-extrabold text-neutral-900">Categories</h2>
+        <div>
+          <h2 className="text-xl font-extrabold text-neutral-900">Categories</h2>
+          <p className="mt-1 text-sm text-neutral-500">Use the arrows to choose the public category order.</p>
+        </div>
         <button
           onClick={openNew}
           className="rounded-full bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:brightness-105"
@@ -99,16 +119,35 @@ export default function AdminCategories() {
             <div className="p-4">
               <h3 className="font-bold text-neutral-900">{category.name}</h3>
               <p className="mt-1 line-clamp-2 text-sm text-neutral-500">{category.description}</p>
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex items-center gap-2">
+                <span className="mr-auto text-xs font-bold uppercase tracking-wide text-neutral-400">Order {index + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleMoveCategory(index, -1)}
+                  disabled={index === 0 || reordering}
+                  aria-label={`Move ${category.name} up`}
+                  className="rounded-lg bg-neutral-100 px-2.5 py-2 text-sm font-bold text-neutral-600 hover:bg-neutral-200 disabled:opacity-30"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleMoveCategory(index, 1)}
+                  disabled={index === categories.length - 1 || reordering}
+                  aria-label={`Move ${category.name} down`}
+                  className="rounded-lg bg-neutral-100 px-2.5 py-2 text-sm font-bold text-neutral-600 hover:bg-neutral-200 disabled:opacity-30"
+                >
+                  ↓
+                </button>
                 <button
                   onClick={() => openEdit(category)}
-                  className="flex-1 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-100"
+                  className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-100"
                 >
                   Edit
                 </button>
                 <button
                   onClick={() => setDeleteTarget(category)}
-                  className="flex-1 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-100"
+                  className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-100"
                 >
                   Delete
                 </button>
