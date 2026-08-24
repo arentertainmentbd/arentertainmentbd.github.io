@@ -1,4 +1,5 @@
-import { HashRouter, Routes, Route } from "react-router-dom";
+import { HashRouter, Routes, Route, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import { DataProvider, useData } from "./context/DataContext";
 import { AuthProvider } from "./context/AuthContext";
 import Header from "./components/Header";
@@ -37,6 +38,16 @@ function LiveDataGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname, search]);
+
+  return null;
+}
+
 function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -53,6 +64,7 @@ export default function App() {
     <AuthProvider>
       <DataProvider>
         <HashRouter>
+          <ScrollToTop />
           <Routes>
             <Route path="/" element={<LiveDataGate><SiteLayout><Categories /></SiteLayout></LiveDataGate>} />
             <Route path="/category/:slug" element={<LiveDataGate><SiteLayout><CategoryDetails /></SiteLayout></LiveDataGate>} />
