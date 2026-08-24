@@ -30,7 +30,7 @@ export default function Header() {
             alt={`${siteConfig.brandName} logo`}
             className="h-10 w-12 object-contain"
           />
-          <span className="brand-name text-xl tracking-tight text-neutral-900 sm:text-2xl">
+          <span className="brand-name text-lg tracking-tight text-neutral-900 sm:text-xl">
             {siteConfig.brandName}
           </span>
         </Link>
