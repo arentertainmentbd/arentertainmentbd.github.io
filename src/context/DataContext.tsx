@@ -22,7 +22,7 @@ type JerseyRow = {
   created_at: string;
 };
 
-const IMAGE_TYPES: JerseyImageType[] = ["front", "back", "collar", "sleeve", "swing", "other"];
+const IMAGE_TYPES: JerseyImageType[] = ["front", "front_back", "back", "collar", "sleeve", "swing", "other"];
 
 function resolveImageUrl(url: string) {
   if (!url.startsWith("/")) return url;
@@ -46,30 +46,37 @@ function normalizeImages(value: unknown, jerseyId: string, jerseyName: string): 
         type,
         alt: typeof candidate.alt === "string" ? candidate.alt : `${jerseyName} image ${index + 1}`,
         order: typeof candidate.order === "number" ? candidate.order : index,
+        isThumbnail: candidate.isThumbnail === true,
+        isDefault: candidate.isDefault === true,
       },
     ];
   });
 }
 
-function mapCategory(row: CategoryRow): Category {
+function mapCategory(row: CategoryRow, sortOrder: number): Category {
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     description: row.description ?? "",
     image: row.image ?? "",
+    sortOrder,
     createdAt: row.created_at,
   };
 }
 
-function mapJersey(row: JerseyRow): Jersey {
+function mapJersey(row: JerseyRow, sortOrder: number): Jersey {
+  const images = normalizeImages(row.images, row.id, row.name);
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     categoryId: row.category_id,
     description: row.description ?? "",
-    images: normalizeImages(row.images, row.id, row.name),
+    images,
+    thumbnailImageId: images.find((image) => image.isThumbnail)?.id ?? null,
+    defaultImageId: images.find((image) => image.isDefault)?.id ?? null,
+    sortOrder,
     createdAt: row.created_at,
     // The visual schema intentionally uses created_at only; keep the client type compatible.
     updatedAt: row.created_at,
@@ -83,9 +90,11 @@ interface DataContextValue {
   getCategoryBySlug: (slug: string) => Category | undefined;
   getJerseyBySlug: (slug: string) => Jersey | undefined;
   getJerseysByCategory: (categoryId: string) => Jersey[];
+  reorderCategories: (orderedIds: string[]) => Promise<void>;
   addCategory: (data: { name: string; description: string; image: string }) => Promise<Category>;
   updateCategory: (id: string, data: Partial<Pick<Category, "name" | "description" | "image">>) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
+  reorderJerseys: (categoryId: string, orderedIds: string[]) => Promise<void>;
   addJersey: (data: {
     name: string;
     categoryId: string;
@@ -113,10 +122,18 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     ]);
 
     if (!categoryResult.error && categoryResult.data) {
-      setCategories((categoryResult.data as CategoryRow[]).map(mapCategory));
+      setCategories((categoryResult.data as CategoryRow[]).map((row, index) => mapCategory(row, index)));
     }
     if (!jerseyResult.error && jerseyResult.data) {
-      setJerseys((jerseyResult.data as JerseyRow[]).map(mapJersey));
+      const mapped = (jerseyResult.data as JerseyRow[]).map((row) => mapJersey(row, 0));
+      const nextByCategory = new Map<string, number>();
+      setJerseys(
+        mapped.map((jersey) => {
+          const sortOrder = nextByCategory.get(jersey.categoryId) ?? 0;
+          nextByCategory.set(jersey.categoryId, sortOrder + 1);
+          return { ...jersey, sortOrder };
+        })
+      );
     }
     setLoading(false);
   }, []);
@@ -143,7 +160,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }
 
   function getJerseysByCategory(categoryId: string) {
-    return jerseys.filter((jersey) => jersey.categoryId === categoryId);
+    return jerseys
+      .filter((jersey) => jersey.categoryId === categoryId)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   }
 
   async function addCategory(data: { name: string; description: string; image: string }) {
@@ -153,6 +172,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       slug: slugify(data.name),
       description: data.description.trim(),
       image: data.image,
+      sortOrder: categories.length,
       createdAt: new Date().toISOString(),
     };
     const { error } = await supabase.from("categories").insert({
@@ -185,6 +205,26 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setCategories((previous) => previous.map((category) => (category.id === id ? updated : category)));
   }
 
+  async function reorderCategories(orderedIds: string[]) {
+    const orderMap = new Map(orderedIds.map((categoryId, index) => [categoryId, index]));
+    const baseTime = Date.now();
+    const results = await Promise.all(
+      orderedIds.map((categoryId, index) =>
+        supabase
+          .from("categories")
+          .update({ created_at: new Date(baseTime + index * 1000).toISOString() })
+          .eq("id", categoryId)
+      )
+    );
+    const failed = results.find((result) => result.error);
+    if (failed?.error) throw failed.error;
+    setCategories((previous) =>
+      [...previous]
+        .sort((a, b) => (orderMap.get(a.id) ?? a.sortOrder ?? 0) - (orderMap.get(b.id) ?? b.sortOrder ?? 0))
+        .map((category, index) => ({ ...category, sortOrder: index }))
+    );
+  }
+
   async function deleteCategory(id: string) {
     const { error } = await supabase.from("categories").delete().eq("id", id);
     if (error) throw error;
@@ -201,6 +241,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       categoryId: data.categoryId,
       description: data.description.trim(),
       images: data.images.map((image, index) => ({ ...image, order: index })),
+      thumbnailImageId: data.images.find((image) => image.isThumbnail)?.id ?? null,
+      defaultImageId: data.images.find((image) => image.isDefault)?.id ?? null,
+      sortOrder: getJerseysByCategory(data.categoryId).length,
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -217,6 +260,28 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return newJersey;
   }
 
+  async function reorderJerseys(categoryId: string, orderedIds: string[]) {
+    const orderMap = new Map(orderedIds.map((jerseyId, index) => [jerseyId, index]));
+    const baseTime = Date.now();
+    const results = await Promise.all(
+      orderedIds.map((jerseyId, index) =>
+        supabase
+          .from("jerseys")
+          .update({ created_at: new Date(baseTime + index * 1000).toISOString() })
+          .eq("id", jerseyId)
+      )
+    );
+    const failed = results.find((result) => result.error);
+    if (failed?.error) throw failed.error;
+    setJerseys((previous) =>
+      previous.map((jersey) =>
+        jersey.categoryId === categoryId && orderMap.has(jersey.id)
+          ? { ...jersey, sortOrder: orderMap.get(jersey.id) ?? jersey.sortOrder ?? 0 }
+          : jersey
+      )
+    );
+  }
+
   async function updateJersey(
     id: string,
     data: Partial<Pick<Jersey, "name" | "categoryId" | "description" | "images">>
@@ -230,6 +295,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       description: data.description?.trim() ?? existing.description,
       slug: data.name ? slugify(data.name) : existing.slug,
       images: data.images?.map((image, index) => ({ ...image, order: index })) || existing.images,
+      thumbnailImageId: data.images?.find((image) => image.isThumbnail)?.id ?? existing.thumbnailImageId,
+      defaultImageId: data.images?.find((image) => image.isDefault)?.id ?? existing.defaultImageId,
+      sortOrder:
+        data.categoryId && data.categoryId !== existing.categoryId
+          ? getJerseysByCategory(data.categoryId).length
+          : existing.sortOrder ?? 0,
       updatedAt: new Date().toISOString(),
     };
     const { error } = await supabase
@@ -264,6 +335,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         addCategory,
         updateCategory,
         deleteCategory,
+        reorderCategories,
+        reorderJerseys,
         addJersey,
         updateJersey,
         deleteJersey,
