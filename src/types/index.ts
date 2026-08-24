@@ -1,5 +1,6 @@
 export type JerseyImageType =
   | "front"
+  | "front_back"
   | "back"
   | "collar"
   | "sleeve"
@@ -12,6 +13,8 @@ export interface JerseyImage {
   type: JerseyImageType;
   alt: string;
   order: number;
+  isThumbnail?: boolean;
+  isDefault?: boolean;
 }
 
 export interface Category {
@@ -20,6 +23,7 @@ export interface Category {
   slug: string;
   description: string;
   image: string;
+  sortOrder?: number;
   createdAt: string;
 }
 
@@ -30,12 +34,16 @@ export interface Jersey {
   categoryId: string;
   description: string;
   images: JerseyImage[];
+  thumbnailImageId?: string | null;
+  defaultImageId?: string | null;
+  sortOrder?: number;
   createdAt: string;
   updatedAt: string;
 }
 
 export const IMAGE_TYPE_LABELS: Record<JerseyImageType, string> = {
   front: "Front View",
+  front_back: "Front & Back View",
   back: "Back View",
   collar: "Collar View",
   sleeve: "Sleeve View",
@@ -45,6 +53,7 @@ export const IMAGE_TYPE_LABELS: Record<JerseyImageType, string> = {
 
 export const IMAGE_TYPE_ORDER: JerseyImageType[] = [
   "front",
+  "front_back",
   "back",
   "collar",
   "sleeve",
