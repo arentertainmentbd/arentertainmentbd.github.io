@@ -2,7 +2,11 @@ import { Link } from "react-router-dom";
 import type { Jersey } from "../types";
 
 export default function JerseyCard({ jersey }: { jersey: Jersey }) {
-  const cover = jersey.images.find((i) => i.type === "front") ?? jersey.images[0];
+  const cover =
+    (jersey.thumbnailImageId && jersey.images.find((image) => image.id === jersey.thumbnailImageId)) ||
+    jersey.images.find((image) => image.isThumbnail) ||
+    jersey.images.find((image) => image.type === "front") ||
+    jersey.images[0];
 
   return (
     <Link
