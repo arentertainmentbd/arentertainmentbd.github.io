@@ -74,7 +74,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-neutral-800 py-5 text-center text-xs text-neutral-500">
         <p>© 2026 {siteConfig.brandName}. All Rights Reserved.</p>
-        <p className="mt-1">Design and Designed &amp; Developed by Toufique Islam</p>
+        <p className="mt-1">Designed &amp; Developed by Toufique Islam</p>
       </div>
     </footer>
   );
