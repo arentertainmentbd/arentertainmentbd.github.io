@@ -56,7 +56,7 @@ export default function About() {
       </div>
 
       <div className="mt-14 rounded-3xl border border-dashed border-neutral-300 p-8 text-center sm:p-12">
-        <h3 className="text-2xl font-extrabold text-neutral-900">Like what you see?</h3>
+        <h3 className="about-cta-title text-2xl font-normal text-neutral-900">Like what you see?</h3>
         <p className="mt-2 text-neutral-600">Browse our full design catalog and reach out to get started.</p>
         <Link
           to="/"

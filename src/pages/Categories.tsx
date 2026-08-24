@@ -8,7 +8,7 @@ export default function Categories() {
   return (
     <div className="mx-auto max-w-7xl px-3 py-8 sm:px-6 sm:py-14 lg:px-8">
       <div className="mx-auto max-w-2xl text-center">
-        <span className="text-xs font-bold uppercase tracking-[0.35em] text-red-600">
+        <span className="section-kicker text-xs uppercase tracking-[0.35em] text-red-600">
           AR Entertainment
         </span>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-5xl">
