@@ -12,7 +12,7 @@ export default function Footer() {
               alt={`${siteConfig.brandName} logo`}
               className="h-10 w-12 object-contain"
             />
-            <span className="text-lg font-extrabold text-white">{siteConfig.brandName}</span>
+            <span className="brand-name text-xl tracking-tight text-white sm:text-2xl">{siteConfig.brandName}</span>
           </div>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-neutral-400">
             {siteConfig.description}
