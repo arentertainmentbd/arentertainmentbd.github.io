@@ -77,7 +77,7 @@ export default function AdminJerseys() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((jersey) => {
+        {filtered.map((jersey, index) => {
           const category = categories.find((c) => c.id === jersey.categoryId);
           const cover = jersey.images[0];
           return (

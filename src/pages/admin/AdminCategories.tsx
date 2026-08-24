@@ -113,7 +113,7 @@ export default function AdminCategories() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {categories.map((category) => (
+        {categories.map((category, index) => (
           <div key={category.id} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-neutral-100">
             <img src={category.image} alt={category.name} className="h-40 w-full object-cover" />
             <div className="p-4">
